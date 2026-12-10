@@ -25,7 +25,7 @@ include_ref =args.include_ref
 	
 ref_db = {}
 	
-fasta = open(fasta_file, "rU")
+fasta = open(fasta_file, "r")
 for record in SeqIO.parse(fasta, "fasta"):
     ref_db[record.id] = record.seq
 fasta.close()

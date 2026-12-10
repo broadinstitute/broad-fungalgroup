@@ -3,7 +3,7 @@
 import sys, re
 import gzip
 import argparse
-import vcfTools
+import vcfTools_nc
 
 parser = argparse.ArgumentParser()
 parser.add_argument('infile', help='file of VCF filenames', type=str)
@@ -32,7 +32,7 @@ with open(infile, 'r') as fof:
 	for fof_line in fof:
 		sys.stderr.write("Searching " + fof_line)
 		fof_line = fof_line.rstrip()
-		header = vcfTools.VcfHeader(fof_line)
+		header = vcfTools_nc.VcfHeader(fof_line)
 		caller = header.get_caller()
 		samples = header.get_samples()
 		contigs = header.get_contigs()
@@ -55,7 +55,7 @@ with open(infile, 'r') as fof:
 			vcf_file = open(fof_line)
 		for vcf_line in vcf_file:
 			if not (re.search(comment_pattern, vcf_line)):
-				record = vcfTools.VcfRecord(vcf_line)
+				record = vcfTools_nc.VcfRecord(vcf_line)
 				pass_or_fail = record.is_passing(caller)
 				for genome in per_file_genome_list:
 					translation = genome

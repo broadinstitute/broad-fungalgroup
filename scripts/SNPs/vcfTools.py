@@ -6,7 +6,8 @@ import re, sys
 import gzip
 import random
 
-from scipy.stats import binom_test
+#from scipy.stats import binom_test
+from scipy.stats import binomtest
 
 class VcfRecord:
 	"""
@@ -207,9 +208,11 @@ class VcfRecord:
 			ad = gt_fields[ad_index]
 			split_ad = ad.split(',')
 			if split_ad[1] != '0':
-				pvalue = binom_test(int(split_ad[1]), (int(split_ad[0]) + int(split_ad[1])))
+				#pvalue = binom_test(int(split_ad[1]), (int(split_ad[0]) + int(split_ad[1])))
+				pvalue = binomtest(int(split_ad[1]), (int(split_ad[0]) + int(split_ad[1]))).pvalue
 			elif split_ad[0] != '0':
-				pvalue = binom_test(int(split_ad[0]), (int(split_ad[1]) + int(split_ad[0])))
+				#pvalue = binom_test(int(split_ad[0]), (int(split_ad[1]) + int(split_ad[0])))
+				pvalue = binomtest(int(split_ad[0]), (int(split_ad[1]) + int(split_ad[0]))).pvalue
 		except:
 			pass
 		return pvalue
@@ -425,6 +428,13 @@ class VcfRecord:
 		try:
 			annot_sections = snpeff_annot.split('|')
 			return annot_sections[3]
+		except:
+			return False
+
+	def get_snpeff_feature_ID(self, snpeff_annot):
+		try:
+			annot_sections = snpeff_annot.split('|')
+			return annot_sections[4]
 		except:
 			return False
 

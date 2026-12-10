@@ -6,7 +6,8 @@ from __future__ import division
 import sys, re
 import gzip
 import argparse
-import vcfTools
+from natsort import natsorted
+import vcfTools_nc as vcfTools
 
 parser = argparse.ArgumentParser()
 parser.add_argument('infile', help='file of VCF filenames', type=str)
@@ -16,6 +17,9 @@ parser.add_argument('--ignore_low', help='ignore low impact and intron mutations
 parser.add_argument('--max_amb_samples', help='maximum number of samples with ambiguous calls for a site to be included', type=int)
 parser.add_argument('--no_amb_samples', help='do not include any sites with ambiguous calls', action='store_true')
 parser.add_argument('--skip_annotations', help='do not print variant effect annotations', action='store_true')
+parser.add_argument('--collapse_on_ID', help='use feature ID to collapse rare variants instead of feature Name', action='store_true')
+parser.add_argument('--skip_ref_seq', help="Use this flag to SKIP print reference sequence in output matrix. DEFAULT is to print it.", action = 'store_false', dest='print_ref')
+parser.set_defaults(print_ref=True)
 args = parser.parse_args()
 
 infile = args.infile
@@ -33,7 +37,11 @@ if args.max_amb_samples:
 	max_amb = args.max_amb_samples
 if args.no_amb_samples:
 	max_amb = 0
-	
+if args.collapse_on_ID:
+	collapse_ID = True
+else:
+    collapse_ID = False
+
 comment_pattern = re.compile(r"^#")
 
 passed_snp_positions = {}
@@ -47,6 +55,7 @@ genome_list = []
 
 with open(infile) as fof:
 	for fof_line in fof:
+		sys.stdout.write("Searching " + fof_line)
 		sys.stderr.write("Searching " + fof_line)
 		fof_line = fof_line.rstrip()
 		header = vcfTools.VcfHeader(fof_line)
@@ -79,10 +88,13 @@ with open(infile) as fof:
 					if alt:
 						variant_annot = record.get_snpeff_annot(alt)
 						variant_impact = record.get_snpeff_impact(variant_annot)
-						variant_feature = record.get_snpeff_feature(variant_annot)
+						if collapse_ID:
+							variant_feature = record.get_snpeff_feature_ID(variant_annot)
+						else:
+							variant_feature = record.get_snpeff_feature(variant_annot)
 						variant_effect = record.get_snpeff_effect(variant_annot)
-						variant_length = record.get_variant_length(genotype)	
-						
+						variant_length = record.get_variant_length(genotype)
+
 					position = str(record.get_pos())
 
 					## if syn/low and set to ignore syn/low
@@ -115,6 +127,10 @@ with open(infile) as fof:
 							annotations[chrom][position].append(variant_annot)
 							
 					elif variant_type == 'uncalled_ambiguous' or (variant_type == 'SNP' or ((variant_type == 'INSERTION' or variant_type == 'DELETION') and (not max_indel_size or variant_length <= max_indel_size))):
+						#print("aaa")
+						#print(genome)
+						#print(chrom)
+						#print(position)
 						if not genome in amb_snp_positions:
 							amb_snp_positions[genome] = {}
 						if not chrom in amb_snp_positions[genome]:
@@ -132,14 +148,14 @@ with open(infile) as fof:
 sys.stderr.write("Collapsing rare variants if enabled...\n")
 
 
-chroms = sorted(passed_snp_counts.keys())
+chroms = natsorted(passed_snp_counts.keys())
 coll_passed_snp_counts = {}
 initial_positions = 0
 filtered_positions = 0
 final_positions = 0
 
 for chrom in chroms:
-	positions = sorted(passed_snp_counts[chrom].keys(), key=int)
+	positions = natsorted(passed_snp_counts[chrom].keys())
 	for position in positions:
 		initial_positions += 1
 		current_amb = 0
@@ -183,7 +199,7 @@ sys.stderr.write(str(initial_positions) + " initial positions, filtered to " + s
 
 print("#feature", end="")
 for chrom in chroms:
-	positions = sorted(coll_passed_snp_counts[chrom].keys())
+	positions = natsorted(coll_passed_snp_counts[chrom].keys())
 	for position in positions:
 		print("".join(["\t",chrom,"_",str(position)]), end="")
 print("")
@@ -191,7 +207,7 @@ print("")
 if not skip_annotations:
 	print("#annotations", end="")
 	for chrom in chroms:
-		positions = sorted(coll_passed_snp_counts[chrom].keys())
+		positions = natsorted(coll_passed_snp_counts[chrom].keys())
 		for position in positions:
 			print("\t", end="")
 			try:
@@ -200,28 +216,32 @@ if not skip_annotations:
 				print("NONE", end="")
 	print("")
 
-print("reference", end="")
-for chrom in chroms:
-	positions = sorted(coll_passed_snp_counts[chrom].keys())
-	for position in positions:
-		print("\t0", end="")
-print("")
+if args.print_ref:
+    print("reference", end="")
+    for chrom in chroms:
+        positions = natsorted(coll_passed_snp_counts[chrom].keys())
+        for position in positions:
+            print("\t0", end="")
+    print("")
 
+missing_pos = []
 for genome in genome_list:
 	print(genome, end="")
 	for chrom in chroms:
-		positions = sorted(coll_passed_snp_counts[chrom].keys())
+		positions = natsorted(coll_passed_snp_counts[chrom].keys())
 		for position in positions:
-			if genome in passed_snp_positions:
-				if chrom in passed_snp_positions[genome]:
-					if position in passed_snp_positions[genome][chrom]:
-						print("\t1", end="")
-					elif genome in amb_snp_positions and chrom in amb_snp_positions[genome] and position in amb_snp_positions[genome][chrom]:
-						print("\t-", end="")
-					else:
-						print("\t0", end="")
+			if genome in passed_snp_positions and chrom in passed_snp_positions[genome] and position in passed_snp_positions[genome][chrom]:
+				print("\t1", end="")
+			elif genome in amb_snp_positions and chrom in amb_snp_positions[genome] and position in amb_snp_positions[genome][chrom]:
+				print("\t-", end="")
+			else:
+				print("\t0", end="")
 	print("")
 	
+for line in missing_pos:
+	print(line)
 
 
-		
+#else:#
+	#print("\t", chrom, "_", position, end="")  # culprit -- chrom not in passed_snp_positions(genome)
+	#missing_pos.append([genome, chrom, position])
