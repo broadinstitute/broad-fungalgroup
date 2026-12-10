@@ -9,6 +9,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument('infile', help='file of VCF filenames', type=str)
 parser.add_argument('--max_amb_samples', help='maximum number of samples with ambiguous calls for a site to be included', type=int)
 parser.add_argument('--heterozygous', help='ignore = remove heterozygous sites, degenerate = set hets to degenerate base code, coin_flip = only supports biallelic sites, flip a coin to use ref or alt allele at a heterozygous site, DEFAULT is ignore', type=str)
+parser.add_argument('--skip_ref_seq', help="Use this flag to SKIP print reference sequence in output fasta. DEFAULT is to print it.", action = 'store_false', dest='print_ref')
+parser.set_defaults(print_ref=True)
 args = parser.parse_args()
 
 infile = args.infile
@@ -130,24 +132,25 @@ with open(infile, 'r') as fof:
 #print(alt_bases) ###
 
 sorted_chroms = sorted(passed_snp_positions.keys())
-print(">reference")
-sequence = ''
-for sorted_chrom in sorted_chroms:
-	sorted_positions = sorted(passed_snp_positions[sorted_chrom])
-	# print(sorted_positions)
-	for sorted_position in sorted_positions:
-		if sorted_position in amb_pos_counts[sorted_chrom]:
-			if amb_pos_counts[sorted_chrom][sorted_position] <= max_amb:
-				sequence += ref_bases[sorted_chrom][sorted_position]
-		else:
-			sequence += ref_bases[sorted_chrom][sorted_position]
-for i in range(0,len(sequence),60):
-	print(sequence[i:i+60])
+if args.print_ref:
+    print(">reference")
+    sequence = ''
+    for sorted_chrom in sorted_chroms:
+        sorted_positions = sorted(passed_snp_positions[sorted_chrom])
+        # print(sorted_positions)
+        for sorted_position in sorted_positions:
+            if sorted_position in amb_pos_counts[sorted_chrom]:
+                if amb_pos_counts[sorted_chrom][sorted_position] <= max_amb:
+                    sequence += ref_bases[sorted_chrom][sorted_position]
+            else:
+                sequence += ref_bases[sorted_chrom][sorted_position]
+    for i in range(0,len(sequence),60):
+        print((sequence[i:i+60]))
 
 num_masked = 0
 
 for ind_genome in genome_list:
-	print(">" + ind_genome)
+	print((">" + ind_genome))
 	sequence = ''
 	for sorted_chrom in sorted_chroms:
 		sorted_positions = sorted(passed_snp_positions[sorted_chrom])
@@ -172,6 +175,6 @@ for ind_genome in genome_list:
 				except:
 					sequence += ref_bases[sorted_chrom][sorted_position]
 	for i in range(0,len(sequence),60):
-		print(sequence[i:i+60])
+		print((sequence[i:i+60]))
 
 #sys.stderr.write(str(num_masked) + " sites filtered.\n")
