@@ -7,7 +7,7 @@ import sys, re
 import gzip
 import argparse
 from natsort import natsorted
-import vcfTools_nc as vcfTools
+import vcfTools as vcfTools
 
 parser = argparse.ArgumentParser()
 parser.add_argument('infile', help='file of VCF filenames', type=str)
