@@ -1,4 +1,5 @@
 # broad-fungalgroup
+[![DOI](https://zenodo.org/badge/github/168763954.svg)](https://doi.org/10.5281/zenodo.25265491)
 Broad Fungal Genomics group scripts
 
 This repository hosts scripts used publications to carry out fungal genomic analyses.
